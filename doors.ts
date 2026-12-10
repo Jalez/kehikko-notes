@@ -3,7 +3,7 @@ import { DOOR_PROJECT_SAYS, establishBuild, mintTicket, refuseTicket, resolveDoo
 
 import { ID, MANIFEST, VERSION } from './manifest.ts'
 import { FILE } from './store.ts'
-import { resolveAll, type Anchored } from './notes/anchor.ts'
+import { locate, resolveAll, type Anchored } from './notes/anchor.ts'
 import { change, count, howMany, notesOf, str, type Op } from './notes/keep.ts'
 import { narrow, pathOf, saidOf, scopeOf, type Narrowed, type Scope } from './notes/scope.ts'
 import { live } from './notes/where.ts'
@@ -300,7 +300,25 @@ export function look(asked: Asked, includeResolved: boolean): Looked {
    * mean no.
    */
   const path = pathOf(asked.scope)
-  const read = readerFor(asked.projectPath)
+  const reader = readerFor(asked.projectPath)
+  /*
+   * Whether a document was asked for, and whether one opened — counted at the
+   * reader, because that is the question `verified` answers.
+   *
+   * It used to be inferred from the anchors: "some anchor came back exact,
+   * moved or adrift". A note written with nothing selected is `unranged` and
+   * never says any of those, so a project whose notes were all whole-document
+   * notes — every note an agent adds with a path and a body — read as one this
+   * app "could not open", over a file it had just opened (Jalez/kehikko#724).
+   */
+  let tried = 0
+  let openedAny = false
+  const read = Object.assign((one: string): string | null => {
+    tried++
+    const text = reader(one)
+    if (text !== null) openedAny = true
+    return text
+  }, { map: reader.map })
   if (path) {
     ingestSource({ projectPath: asked.projectPath, path }, read, AUTHOR)
   }
@@ -310,10 +328,10 @@ export function look(asked: Asked, includeResolved: boolean): Looked {
   /* `read.map`, so each document is mapped once and stays mapped until its file
      changes — see `held` in `notes/source.ts` for what not doing that cost. */
   const anchored = resolveAll(wanted, read, read.map)
-  const verified = anchored.some((one) => one.anchor.state === 'exact' || one.anchor.state === 'moved' || one.anchor.state === 'adrift')
   /* Read once more rather than remembered from the anchors: a document with no
      notes on it was never opened above, and the question is about the document. */
   const opened = path === null ? null : read(path) !== null
+  const verified = tried === 0 || openedAny
   return { narrowed: narrow(anchored, asked.scope), said: saidOf(asked.scope), trouble, verified, opened }
 }
 
@@ -399,7 +417,11 @@ function listed() {
         properties: {
           ...PROJECT_PROPERTIES,
           ...PLACE_PROPERTIES,
-          quoted: { type: 'string', description: `The passage, verbatim. Required with from and to. Up to ${MAX_QUOTE} characters.` },
+          quoted: {
+            type: 'string',
+            description: `The passage, verbatim. Required with from and to. Without them, the note is anchored where `
+              + `these words appear in the document if they appear exactly once. Up to ${MAX_QUOTE} characters.`,
+          },
           body: { type: 'string', description: `What you have to say about it. Up to ${MAX_BODY} characters.` },
           agent: { type: 'string', description: 'Your own name, so the note says who wrote it' },
         },
@@ -618,9 +640,29 @@ function call(name: string, args: Record<string, unknown>): string {
       by,
       viaMcp: true,
     }
+    /* Words and no offsets: an agent quoting a line it read has no selection to
+       send. Found in the document when they are there exactly once, so the note
+       is anchored and checked like one written on the page; filed against the
+       document, and told why, when they are not. Never a guess between two. */
+    let unplaced = ''
+    if (op.from === null && op.quoted) {
+      const reader = readerFor(ask.projectPath)
+      const text = reader(op.path)
+      const found = text === null ? [] : locate(reader.map(op.path, text), op.quoted)
+      if (found.length === 1) {
+        op.from = found[0]!.from
+        op.to = found[0]!.to
+      } else if (text !== null) {
+        unplaced = found.length
+          ? `\n\nThe quoted words are in the document ${found.length} times, so the note is filed against the document `
+            + 'rather than one of them. Send from and to to anchor it to one.'
+          : '\n\nThe quoted words are not in the document as it is now, so the note is filed against the document '
+            + 'rather than a passage.'
+      }
+    }
     const out = change(ask.projectPath, op)
     if (!out.ok) throw new Error(out.error)
-    return `${out.said}, as ${out.id}.\n\n${lookText(look(ask, false))}`
+    return `${out.said}, as ${out.id}.${unplaced}\n\n${lookText(look(ask, false))}`
   }
 
   if (name === 'read_source_notes') {
