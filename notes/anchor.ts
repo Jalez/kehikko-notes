@@ -244,6 +244,18 @@ function wordsBetween(mapped: Mapped, from: number, to: number): string {
   return mapped.text.slice(first, past).trim()
 }
 
+/**
+ * Every place a quote appears in a document, as byte ranges in the real file.
+ *
+ * For a note that arrives with its words but no offsets — an agent quoting a
+ * line it read has no selection to send. One place is an anchor; none or
+ * several is not, and the caller says so rather than picking one.
+ */
+export function locate(source: string | Mapped, quoted: string): { from: number; to: number }[] {
+  const mapped = typeof source === 'string' ? mapSource(source) : source
+  return occurrences(mapped, normalise(quoted))
+}
+
 /** Every place the words appear, as byte ranges in the real file. */
 function occurrences(mapped: Mapped, needle: string): { from: number; to: number }[] {
   if (!needle) return []
