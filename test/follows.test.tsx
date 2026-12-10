@@ -71,6 +71,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  /* And after, not only before: the mailbox outlives this file, and the next file's page would be
+     replayed this one's greeting — a project it never named. */
+  mailbox.forget?.()
+  resetServerStanding()
   globalThis.fetch = realFetch
   document.getElementById('ticket')?.remove()
   document.documentElement.className = ''
