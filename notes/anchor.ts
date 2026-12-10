@@ -285,6 +285,44 @@ export function resolveAnchor(
   note: Pick<Note, 'from' | 'to' | 'quoted' | 'page'>,
   source: string | Mapped | null,
 ): Anchor {
+  /*
+   * Words and no position: written by somebody quoting a passage without offsets, on a document
+   * this app could not read then (`add_note` places the words when it can). Something WAS
+   * selected, so "nothing selected" would be untrue, and whether the words are still there is a
+   * question about the document (Jalez/kehikko#733).
+   */
+  if ((note.from === null || note.to === null) && normalise(note.quoted)) {
+    if (source === null) {
+      return {
+        state: 'unverified',
+        from: null,
+        to: null,
+        drifted: null,
+        said:
+          'This app could not read the document, so the words this note quotes have not been looked for in it. '
+          + 'It is kept with its quote, unchecked.',
+      }
+    }
+    /* Never ADRIFT: a quote with no position may be words as a page rendered them, which the source
+       need not spell the same way, and nothing here ever claimed a place for it to drift from. */
+    const times = locate(source, note.quoted).length
+    const page = note.page === null
+      ? ''
+      : ` It was written on page ${note.page}, and a page number is a weak anchor — it moves when anything above it is edited.`
+    return {
+      state: 'unranged',
+      from: null,
+      to: null,
+      drifted: null,
+      said:
+        (times === 0
+          ? 'Written with the words it is about but no position, and those words are not in the document as it is '
+            + 'written, so it is filed against the document.'
+          : `Written with the words it is about but no position, and they are in the document ${times === 1 ? 'once' : `${times} times`}, `
+            + 'so it is filed against the document. reanchor_note pins it to one place.') + page,
+    }
+  }
+
   if (note.from === null || note.to === null) {
     return {
       state: 'unranged',
@@ -420,9 +458,10 @@ export function resolveAll(
   return notes.map((note) => {
     if (!sources.has(note.path)) sources.set(note.path, read(note.path))
     const source = sources.get(note.path) ?? null
-    /* The three answers that never look at the document are given without
-       mapping it. The conditions are `resolveAnchor`'s own, in its order. */
-    if (source === null || note.from === null || note.to === null || !normalise(note.quoted)) {
+    /* The answers that never look at the document are given without mapping
+       it: no document, or no words to look for. A note with words and no
+       position does look — for how many times they are there. */
+    if (source === null || !normalise(note.quoted)) {
       return { note, anchor: resolveAnchor(note, source) }
     }
     let mapped = maps.get(note.path)

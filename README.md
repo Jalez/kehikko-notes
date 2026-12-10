@@ -98,7 +98,9 @@ costs one `stat` per document rather than the document.
 
 `NOTES_ROOTS` (colon-separated absolute paths) says where it may look. Unset, it
 falls back to the `projectPath` the host names, which is the one directory it can
-be sure it was invited into. Paths are resolved and symlinked through before they
+be sure it was invited into, and the worktrees the host says it made for that
+project's spaces (`checkouts.list`, so `checkouts:read` is declared) — a space's
+worktree sits beside the repository, not in it. Paths are resolved and symlinked through before they
 are compared, and anything outside every root is `unchecked` rather than an
 error.
 
