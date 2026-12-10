@@ -224,7 +224,9 @@ export const MANIFEST: Manifest = manifestSchema.parse({
   declares: {
     protocol: `>=${PROTOCOL} <${PROTOCOL + 1}`,
     /* `state:keep`: the protocol's kept view (2.70.0), the list's scroll kept per container by the host. */
-    uses: ['passage:set', 'state:keep'],
+    /* `checkouts:read` (2.127.0): the worktrees the host made for the project's spaces, which are read
+       like the project's own folder (`notes/checkouts.ts`). */
+    uses: ['passage:set', 'state:keep', 'checkouts:read'],
     storage: true,
     prompt: false,
   },

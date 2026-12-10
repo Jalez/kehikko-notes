@@ -10,6 +10,7 @@ import { live } from './notes/where.ts'
 import { MAX_BODY, MAX_BY, MAX_ID, MAX_PATH, MAX_QUOTE, sourceOf } from './notes/shape.ts'
 import { forgetReads, ingestSource } from './notes/ingest.ts'
 import { readerFor } from './notes/source.ts'
+import { learnCheckouts } from './notes/checkouts.ts'
 
 /**
  * Every door this app answers on that is not the page itself.
@@ -600,7 +601,8 @@ function lookText(looked: Looked): string {
     head.push(
       '',
       'This app could not open any of these documents, so no anchor above has been checked. It is showing the words '
-      + 'each note was written about, not the words that are there now. Set NOTES_ROOTS to a directory it may read.',
+      + 'each note was written about, not the words that are there now. It reads the project\'s folder and the '
+      + 'worktrees Kehikot made for its spaces; a document anywhere else needs NOTES_ROOTS set to a directory it may read.',
     )
   }
   return head.join('\n')
@@ -652,7 +654,11 @@ function call(name: string, args: Record<string, unknown>): string {
       if (found.length === 1) {
         op.from = found[0]!.from
         op.to = found[0]!.to
-      } else if (text !== null) {
+      } else if (text === null) {
+        unplaced = `\n\nThis app could not read ${op.path}, so the quoted words were not looked for in it. The note is `
+          + 'kept with its quote, unchecked. It reads the project\'s folder and the worktrees Kehikot made for its '
+          + 'spaces; a document anywhere else needs NOTES_ROOTS.'
+      } else {
         unplaced = found.length
           ? `\n\nThe quoted words are in the document ${found.length} times, so the note is filed against the document `
             + 'rather than one of them. Send from and to to anchor it to one.'
@@ -679,7 +685,7 @@ function call(name: string, args: Record<string, unknown>): string {
     if (done.said === null) {
       throw new Error(
         `This app could not open ${path}. It reads only inside the roots it was started with — NOTES_ROOTS, or the `
-        + 'project path the host named — so a document outside them is not refused, it is invisible. Nothing was '
+        + 'project path the host named and the worktrees it made for the project\'s spaces — so a document outside them is not refused, it is invisible. Nothing was '
         + 'changed.',
       )
     }
@@ -971,6 +977,9 @@ export async function answer(
       return ok({ jsonrpc: '2.0', id: body.id ?? null, result: { content: [{ type: 'text', text: at.why }], isError: true } })
     }
     delete args.projectPath
+    /* The worktrees the host made for this project's spaces are read like the project itself
+       (`notes/checkouts.ts`); asked here because the reader below cannot wait. */
+    await learnCheckouts(at.path, ID)
     const reply = answerAt(method, path, query, { ...body, params: { ...params, arguments: { ...args, project: at.path } } }, ticket)
     if (at.movedFrom) {
       const result = (reply?.body as { result?: { content?: { type: string; text: string }[] } } | null)?.result
@@ -990,6 +999,7 @@ export async function answer(
           ? ok({ ok: false, id: ID, version: VERSION, notes: null, trouble: at.why })
           : bad(at.why)
       }
+      if (path !== '/healthz') await learnCheckouts(at.path, ID)
       let reply: Reply | null
       if (reads) {
         const asked = new URLSearchParams(query)

@@ -28,8 +28,8 @@ describe('a host can read this', () => {
 })
 
 describe('what it asks for', () => {
-  test('a press on a note points the canvas, and the host keeps the view; nothing else', () => {
-    expect(MANIFEST.declares.uses).toEqual(['passage:set', 'state:keep'])
+  test('a press on a note points the canvas, the host keeps the view, and the spaces\' worktrees are listed; nothing else', () => {
+    expect(MANIFEST.declares.uses).toEqual(['passage:set', 'state:keep', 'checkouts:read'])
   })
 
   test('passage:set IS declared, because pressing a note points the canvas at it', () => {

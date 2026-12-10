@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, resolve, sep } from 'node:path'
 
 import { mapSource, type Mapped } from './anchor.ts'
+import { spaceCheckouts } from './checkouts.ts'
 
 /**
  * Opening a document, and the rules about which ones may be opened.
@@ -208,7 +209,10 @@ export interface Reader {
  */
 export function readerFor(projectPath: string | null, env: Record<string, string | undefined> = process.env): Reader {
   const roots = namedRoots(env)
-  if (!roots.length && projectPath && isAbsolute(projectPath)) roots.push(projectPath)
+  /* The project's folder, and the worktrees the host made for its spaces — which sit beside the
+     repository rather than in it (`notes/checkouts.ts`). Both only by default, as before: a person
+     who named NOTES_ROOTS has said where this may read. */
+  if (!roots.length && projectPath && isAbsolute(projectPath)) roots.push(projectPath, ...spaceCheckouts(projectPath))
 
   const read = (path: string): string | null => {
     if (!path || !isAbsolute(path)) return null
