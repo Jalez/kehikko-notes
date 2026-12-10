@@ -389,6 +389,13 @@ describe('the not-ready moments are the shared cover, and writes carry the share
     calls = []
     write = () => new Response(JSON.stringify({ ok: true, said: 'kept', id: 'n9' }), { status: 200 })
     resetServerStanding()
+    /* The protocol's mailbox is one per process and replays every message it has heard to a new
+       subscriber, and bun runs every test file in one process, in whatever order the directory
+       lists them. A greeting another file posted — `follows.test.tsx` ends on one naming a project —
+       was replayed to this page, which was then hosted before anything here greeted it: no
+       "waiting" cover, and a read nobody asked for. These tests begin from a page nothing has
+       greeted, so they say so. */
+    mailbox.forget?.()
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
       calls.push({ url: String(url), init })
       if (down) throw new TypeError('Load failed')
