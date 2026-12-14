@@ -106,7 +106,7 @@ describe('a project whose folder moved', () => {
     host.up = false
     const { texts, isError } = await addNote(OLD, join(OLD, 'x.tex'))
     expect(isError).toBe(true)
-    expect(texts[0]).toBe(DOOR_PROJECT_SAYS.notProject(OLD))
+    expect(texts[0]).toBe(DOOR_PROJECT_SAYS.noHost(OLD))
     const page = await answer('POST', '/api/note', nothing, { op: 'add', projectPath: OLD, path: 'x', body: 'b' }, TICKET)
     expect((page?.body as { ok: boolean }).ok).toBe(false)
     expect(existsSync(join(OLD, KEHIKOT_DIR))).toBe(false)
