@@ -42,6 +42,9 @@ export const agentSteps = defineSteps<NotesWorld>((define) => {
   define('the agent notes {string} on {string} in a folder Kehikot does not hold', (w, body, doc) =>
     w.call('add_note', { project: w.outside, path: w.pathOf(String(doc), 'outside'), body, agent: AGENT }),
   )
+  define('the agent notes {string} on the path {string}, quoting {string}', (w, body, path, quoted) =>
+    w.call('add_note', { project: w.dir, path: w.spelled(String(path)), quoted, body, agent: AGENT }),
+  )
   define('the agent replies {string} to {string}', (w, body, note) => w.call('reply_to_note', { project: w.dir, note: w.note(String(note)).id, body, agent: AGENT }))
   define('the agent resolves {string}', (w, note) => w.call('resolve_note', { project: w.dir, note: w.note(String(note)).id, agent: AGENT }))
   define('the agent reopens {string}', (w, note) => w.call('resolve_note', { project: w.dir, note: w.note(String(note)).id, done: false, agent: AGENT }))
@@ -55,14 +58,17 @@ export const agentSteps = defineSteps<NotesWorld>((define) => {
 
   define('the agent reads {string}', (w, line) => {
     const said = told(w)
-    if (said.failed || !said.text.includes(String(line))) throw new Error(`the agent read${said.failed ? ', as a failure' : ''}:\n${said.text}`)
+    if (said.failed || !said.text.includes(w.spelled(String(line)))) throw new Error(`the agent read${said.failed ? ', as a failure' : ''}:\n${said.text}`)
   })
   define('the agent does not read {string}', (w, line) => {
-    if (told(w).text.includes(String(line))) throw new Error(`the agent read:\n${told(w).text}`)
+    if (told(w).text.includes(w.spelled(String(line)))) throw new Error(`the agent read:\n${told(w).text}`)
   })
   define('the agent is refused with {string}', (w, line) => {
     const said = told(w)
     if (!said.failed || !said.text.includes(String(line))) throw new Error(`the agent was told${said.failed ? ', as a failure' : ''}:\n${said.text}`)
+  })
+  define('the agent does not read the folder outside', (w) => {
+    if (told(w).text.includes(w.outside)) throw new Error(`the agent read a path in the folder outside:\n${told(w).text}`)
   })
   define('the tools are {string}', (w, names) => {
     if (told(w).text !== names) throw new Error(`the tools are ${told(w).text}`)

@@ -55,6 +55,7 @@ rename its id. "Covered" means a scenario walks the use case, not that every wor
 - **UC-NOTES-28** When a project's folder moved, a call with the old folder is followed to the new one and says so.
 - **UC-NOTES-29** Notes on files in the worktrees Kehikot made for the project's spaces are checked like notes on the project's own files.
 - **UC-NOTES-30** The health check says where notes live and, given a project, how many it has.
+- **UC-NOTES-36** Notes reads and writes nothing outside the project, for the page or an agent: a document named with `..` out of the project is refused, one reached through a symlink out of it is never opened, and a `.kehikot` that leads out of it is refused.
 
 ## On the canvas
 

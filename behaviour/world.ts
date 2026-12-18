@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative } from 'node:path'
 
 import { fakeKehikot, type FakeKehikot } from 'kehikot-module-protocol/testing'
 import type { GherkinWorld } from 'kehikot-module-protocol/testing/gherkin'
@@ -62,6 +62,10 @@ export class NotesWorld implements GherkinWorld {
   /** What the agent was told by the door last. */
   told: { text: string; failed: boolean } | null = null
   health: Record<string, unknown> | null = null
+  /** The document each note was written on, by its words, where a scenario wrote many. */
+  readonly wroteOn = new Map<string, string>()
+  /** What the folder outside held when the scenario last put something there: every file, with its contents. */
+  private outsideHeld = ''
   private restore: () => void = () => {}
 
   constructor() {
@@ -87,6 +91,46 @@ export class NotesWorld implements GherkinWorld {
     const path = this.pathOf(name, where)
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, text)
+    if (where === 'outside') this.outsideHeld = this.outsideNow()
+  }
+
+  /**
+   * A path as a scenario spells an attack on the fence: `ELSEWHERE` is the name of the folder beside the project
+   * that no project holds, so `../ELSEWHERE/secret.tex` climbs out of the project into it.
+   */
+  spelled(path: string): string {
+    return path.replaceAll('ELSEWHERE', basename(this.outside))
+  }
+
+  /**
+   * `link` in the project made a symlink to `target` in the folder outside (`.` is that folder itself). A target
+   * file that is not there is made first, holding an empty store, so that the link leads somewhere rather than
+   * dangling.
+   */
+  link(link: string, target: string): void {
+    const to = target === '.' ? this.outside : join(this.outside, target)
+    if (!existsSync(to)) writeFileSync(to, `${JSON.stringify({ version: 1, notes: [] })}\n`)
+    const at = join(this.dir, link)
+    mkdirSync(dirname(at), { recursive: true })
+    symlinkSync(to, at)
+    this.outsideHeld = this.outsideNow()
+  }
+
+  /** Every file in the folder outside, with its contents, so that a write there is seen whatever it is. */
+  outsideNow(): string {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).sort().flatMap((name) => {
+        const at = join(dir, name)
+        if (lstatSync(at).isDirectory()) return [`${relative(this.outside, at)}/`, ...walk(at)]
+        return [`${relative(this.outside, at)}: ${readFileSync(at, 'utf8')}`]
+      })
+    return walk(this.outside).join('\n')
+  }
+
+  /** Whether the folder outside holds exactly what the scenario put there. */
+  outsideUntouched(): string | null {
+    const now = this.outsideNow()
+    return now === this.outsideHeld ? null : now
   }
 
   text(name: string): string {

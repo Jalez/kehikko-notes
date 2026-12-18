@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 
 import { defineSteps } from 'kehikot-module-protocol/testing/gherkin'
 
@@ -26,6 +26,19 @@ const wrote = async (w: NotesWorld, body: string, words: string, page: number | 
 const addHere = async (w: NotesWorld, body: string) => {
   const p = w.passage
   await w.press({ op: 'add', path: p?.path ?? '', page: p?.page ?? null, from: p?.from ?? null, to: p?.to ?? null, quoted: p?.quoted ?? '', body })
+}
+
+/** The notes as the project's store file holds them, read by hand, so the file is the assertion. */
+const kept = (w: NotesWorld): { body: string; path: string }[] => {
+  const file = w.storeFile()
+  return file ? (JSON.parse(readFileSync(file, 'utf8')) as { notes: { body: string; path: string }[] }).notes : []
+}
+
+/** The store file, put on disk by hand: what a person editing it, or an older Notes, left there. */
+const keep = (w: NotesWorld, notes: Record<string, unknown>[]) => {
+  const file = join(w.dir, '.kehikot', 'notes', 'notes.json')
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, `${JSON.stringify({ version: 1, notes }, null, 2)}\n`)
 }
 
 const told = (w: NotesWorld) => {
@@ -141,6 +154,68 @@ export const pageSteps = defineSteps<NotesWorld>((define) => {
     if (!write || ('disabled' in write && write.disabled)) throw new Error(`New note: ${JSON.stringify(write)}`)
   })
 
+  /* ------------------------------------------------------------ the fence */
+
+  define('{string} in the project links to {string} outside it', (w, link, target) => w.link(String(link), String(target)))
+  define('the folder outside holds another project\'s note {string}', (w, body) => {
+    w.write('notes/notes.json', `${JSON.stringify({ version: 1, notes: [{ id: 'theirs', path: 'main.tex', page: null, from: 0, to: 4, quoted: 'Ours', fingerprint: '00000000', body, by: 'somebody else', viaMcp: false, at: '2026-01-01T00:00:00.000Z', resolved: false, resolvedAt: null, resolvedBy: null, replies: [] }] })}\n`, 'outside')
+  })
+  define('the person writes {string} on the path {string}', (w, body, path) =>
+    w.press({ op: 'add', path: w.spelled(String(path)), page: null, from: null, to: null, quoted: '', body }),
+  )
+  define('the project\'s store, written by hand, keeps {string} on {string}, quoting {string}', (w, body, path, quoted) =>
+    keep(w, [{ id: 'n1', path: w.spelled(String(path)), page: null, from: 0, to: String(quoted).length, quoted, fingerprint: '00000000', body, by: 'a person', viaMcp: false, at: '2026-01-01T00:00:00.000Z', resolved: false, resolvedAt: null, resolvedBy: null, replies: [] }]),
+  )
+  define('the project keeps no notes', (w) => {
+    if (kept(w).length) throw new Error(`the project keeps ${JSON.stringify(kept(w))}`)
+  })
+  define('nothing is written in the folder outside', (w) => {
+    const now = w.outsideUntouched()
+    if (now !== null) throw new Error(`the folder outside now holds:\n${now}`)
+  })
+
+  /* ------------------------------------------------------------ many notes, there and back */
+
+  define('the person wrote {int} notes across {string}, {string} and {string}', async (w, n, a, b, c) => {
+    const docs = [String(a), String(b), String(c)]
+    const count = Number(n)
+    for (const [at, doc] of docs.entries()) {
+      const mine = Array.from({ length: count }, (_, i) => i + 1).filter((i) => i % docs.length === at)
+      w.write(doc, mine.map((i) => `Sentence ${i}.`).join(' '))
+    }
+    for (let i = 1; i <= count; i += 1) {
+      const doc = docs[i % docs.length]!
+      await wrote(w, `Note ${i}.`, `Sentence ${i}.`, null, doc)
+      w.wroteOn.set(`Note ${i}.`, doc)
+    }
+  })
+  define('an older Notes kept every note\'s document as an absolute path', (w) => {
+    const file = w.storeFile()
+    if (!file) throw new Error('the project keeps no store')
+    const store = JSON.parse(readFileSync(file, 'utf8')) as { notes: { path: string }[] }
+    for (const one of store.notes) one.path = isAbsolute(one.path) ? one.path : join(w.dir, one.path)
+    writeFileSync(file, `${JSON.stringify(store, null, 2)}\n`)
+  })
+  define('every one of the {int} notes is shown anchored', async (w, n) => {
+    await w.read(true)
+    const rows = w.shown()
+    const off = rows.filter((one) => one.anchor.state !== 'exact').map((one) => `${one.note.body} ${one.anchor.state}`)
+    if (rows.length !== n || off.length) throw new Error(`the list shows ${rows.length} notes; not anchored: ${JSON.stringify(off)}`)
+  })
+  define('every one of the {int} notes is shown anchored, on the document it was written on', async (w, n) => {
+    await w.read(true)
+    const rows = w.shown()
+    const off = rows
+      .filter((one) => one.anchor.state !== 'exact' || one.note.path !== w.pathOf(w.wroteOn.get(one.note.body) ?? '?'))
+      .map((one) => `${one.note.body} ${one.anchor.state} on ${one.note.path}`)
+    if (rows.length !== n || off.length) throw new Error(`the list shows ${rows.length} notes; wrong: ${JSON.stringify(off)}`)
+  })
+  define('the project keeps {int} notes, each naming its document relative to the project', (w, n) => {
+    const notes = kept(w)
+    const off = notes.filter((one) => one.path !== w.wroteOn.get(one.body))
+    if (notes.length !== n || off.length) throw new Error(`the file keeps ${notes.length} notes; named otherwise: ${JSON.stringify(off.map((one) => [one.body, one.path]))}`)
+  })
+
   /* ------------------------------------------------------------ the project */
 
   define('the project keeps its notes in {string}', (w, where) => {
@@ -148,10 +223,8 @@ export const pageSteps = defineSteps<NotesWorld>((define) => {
     if (!file || relative(w.dir, file) !== where) throw new Error(`the notes are kept in ${file}`)
   })
   define('the kept note {string} names its document {string}', (w, words, path) => {
-    const file = w.storeFile()
-    const kept = file ? (JSON.parse(readFileSync(file, 'utf8')) as { notes: { body: string; path: string }[] }).notes : []
-    const one = kept.find((note) => note.body === words)
-    if (one?.path !== path) throw new Error(`the file keeps ${JSON.stringify(kept)}`)
+    const one = kept(w).find((note) => note.body === words)
+    if (one?.path !== path) throw new Error(`the file keeps ${JSON.stringify(kept(w))}`)
   })
   define('the health check is asked about no project', (w) => w.healthz(null))
   define('the health check is asked about the project', (w) => w.healthz(w.dir))
