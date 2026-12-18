@@ -137,7 +137,7 @@ export const MAX_HELD_FILES = 64
 /* Insertion order is recency: a hit is deleted and set again. */
 const held = new Map<string, Held>()
 let heldChars = 0
-let limits = { chars: MAX_HELD_CHARS, files: MAX_HELD_FILES }
+const limits = { chars: MAX_HELD_CHARS, files: MAX_HELD_FILES }
 
 function drop(key: string): void {
   const one = held.get(key)
@@ -156,28 +156,6 @@ function keep(key: string, one: Held): void {
     if (heldChars <= limits.chars && held.size <= limits.files) break
     if (oldest === key) break
     drop(oldest)
-  }
-}
-
-/** Forget every document held. For tests, and for nothing else: a changed file is noticed without it. */
-export function forgetSources(): void {
-  held.clear()
-  heldChars = 0
-}
-
-/** What is held, for the tests that hold the bound to its word. `paths` is oldest first. */
-export function heldSources(): { files: number; chars: number; mapped: number; paths: string[] } {
-  let mapped = 0
-  for (const one of held.values()) if (one.mapped) mapped++
-  return { files: held.size, chars: heldChars, mapped, paths: [...held.keys()] }
-}
-
-/** Set the bound, and get back a function that puts the old one back. For tests. */
-export function boundSources(to: { chars?: number; files?: number }): () => void {
-  const before = limits
-  limits = { chars: to.chars ?? before.chars, files: to.files ?? before.files }
-  return () => {
-    limits = before
   }
 }
 
@@ -261,6 +239,3 @@ export function readerFor(projectPath: string | null, env: Record<string, string
 
   return Object.assign(read, { map })
 }
-
-/** A reader that opens nothing, for the tests and for a store with no project on it. */
-export const readsNothing = (): string | null => null

@@ -1,7 +1,8 @@
 /**
  * `kehikot.rows.json`, for `kehikot-check-rows` (protocol 2.70.0): the header and footer this page
  * declares, built by the page's own `headerItems` and `footerItems` over a few moments of the list.
- * `bun run rows` writes the file; `test/rows.test.ts` fails when it no longer matches.
+ * `bun run rows` writes the file; `bun run check:rows` (this file with `--check`, then
+ * `kehikot-check-rows`) fails when it no longer matches or draws advice.
  */
 import { footerItems, headerItems, type FooterState } from '../src/wire/footer.ts'
 
@@ -19,7 +20,7 @@ const base: FooterState = {
   busy: false,
 }
 
-export function rowsStates() {
+function rowsStates() {
   return [
     {
       name: 'the notes on a passage',
@@ -51,7 +52,13 @@ export function rowsStates() {
   ]
 }
 
-export const ROWS_PATH = new URL('../kehikot.rows.json', import.meta.url)
-export const rowsText = () => `${JSON.stringify(rowsStates(), null, 2)}\n`
+const ROWS_PATH = new URL('../kehikot.rows.json', import.meta.url)
+const rowsText = () => `${JSON.stringify(rowsStates(), null, 2)}\n`
 
-if (import.meta.main) await Bun.write(ROWS_PATH, rowsText())
+if (import.meta.main) {
+  if (!process.argv.includes('--check')) await Bun.write(ROWS_PATH, rowsText())
+  else if ((await Bun.file(ROWS_PATH).text()) !== rowsText()) {
+    console.error('kehikot.rows.json is not what the page declares: run `bun run rows` and commit it.')
+    process.exit(1)
+  } else console.log('kehikot.rows.json is what the page declares.')
+}

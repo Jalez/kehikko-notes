@@ -131,8 +131,7 @@ export interface Mapped {
  *
  * The same set `normalise` collapses — it has to be, or the two spellings of a
  * passage disagree — and written out rather than asked of a regular expression
- * because this runs once per character of every document. `test/anchor.test.ts`
- * holds it to `/\s/` over every UTF-16 code unit there is.
+ * because this runs once per character of every document.
  */
 export function isSpace(code: number): boolean {
   if (code === 0x20 || (code >= 0x09 && code <= 0x0d) || code === 0xa0) return true

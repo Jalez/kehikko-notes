@@ -59,7 +59,7 @@ import type { PassageLike } from './scope.ts'
  * ## An older host
  *
  * Lists no containers, so nothing narrows, no control is offered, and the page
- * is the page it was. Pure, so `test/aim.test.ts` is a table of canvases.
+ * is the page it was. Pure.
  */
 
 /** One container on the kehikko, as this page reads the host's list. Refs are not carried; notes have no use for them. */
