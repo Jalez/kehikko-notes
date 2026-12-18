@@ -1,9 +1,9 @@
 /**
  * What this app's inline pass does to every annotation in a real thesis.
  *
- * ## Why a probe and not another unit test
+ * ## Why a probe
  *
- * `test/readable.test.ts` asserts the cases somebody thought of. This prints
+ * A scenario walks the cases somebody thought of. This prints
  * every case the author actually wrote — sixty-odd annotations across eight
  * chapters of a Finnish master's thesis, full of accents, escaped percent
  * signs, citations and one comment run that is mostly a font incantation. The

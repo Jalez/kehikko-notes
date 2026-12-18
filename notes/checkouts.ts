@@ -37,14 +37,9 @@ export function spaceCheckouts(projectPath: string | null | undefined): string[]
   return known.get(projectPath)?.folders ?? []
 }
 
-/** Keep a project's checkout folders. Only absolute folders are kept. Exported for the tests. */
-export function keepCheckouts(projectPath: string, folders: readonly string[], at = Date.now()): void {
+/** Keep a project's checkout folders. Only absolute folders are kept. */
+function keepCheckouts(projectPath: string, folders: readonly string[], at = Date.now()): void {
   known.set(projectPath, { folders: folders.filter((one) => typeof one === 'string' && isAbsolute(one)), at })
-}
-
-/** Forget every project's checkouts. For tests. */
-export function forgetCheckouts(): void {
-  known.clear()
 }
 
 type Ask = (project: string) => Promise<{ ok: true; folders: string[] } | { ok: false }>
