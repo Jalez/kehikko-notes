@@ -44,6 +44,8 @@ interface Passage {
 }
 
 export class NotesWorld implements GherkinWorld {
+  page?: import("playwright-core").Page
+  reads = 0
   /** The project's folder, as Kehikot holds it. */
   readonly dir: string
   /** A folder beside it that is no project. */
@@ -268,6 +270,7 @@ export class NotesWorld implements GherkinWorld {
   }
 
   async end(): Promise<void> {
+    await this.page?.close()
     this.restore()
     await this.host.close()
     rmSync(this.dir, { recursive: true, force: true })

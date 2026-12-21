@@ -1,6 +1,6 @@
 {
   "name": "kehikko-notes",
-  "version": "1.6.10",
+  "version": "1.6.11",
   "private": true,
   "type": "module",
   "description": "Notes anchored to a place in a document: a file, a page, a byte range, and the words that were there when the note was written. The pane narrows as the reader narrows. An app: its own store, its own page, its own port.",
@@ -31,6 +31,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^5.1.1",
+    "playwright-core": "1.56.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.7.0",
     "vite": "^7.2.4"

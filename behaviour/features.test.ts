@@ -1,3 +1,5 @@
+import { locationSteps } from './locations.ts'
+import { canvasSteps } from './canvas.ts'
 import { describe, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,7 +25,7 @@ const uncovered = Object.keys(JSON.parse(readFileSync(join(import.meta.dir, 'unc
 
 runFeatures({
   features,
-  steps: [...pageSteps, ...agentSteps],
+  steps: [...locationSteps, ...canvasSteps, ...pageSteps, ...agentSteps],
   world: async () => new NotesWorld().start(),
   runner: { describe, test },
   useCases: { known, uncovered },

@@ -127,9 +127,9 @@ export function footerItems(state: FooterState): FooterItemInput[] {
 }
 
 /** What a footer press asks for: a rung of the way back, or the sentence saying why not. */
-export function footerPressed(item: string, state: Pick<FooterState, 'climbs'>): Climb | string {
+export function footerPressed(item: string, state: Pick<FooterState, 'climbs'>): { id: Climb } | string {
   const climb = state.climbs.find((one) => one.id === item)
-  if (climb) return climb.id
+  if (climb) return { id: climb.id }
   if (item === 'document' || item === 'everything' || item === 'follow') return 'That way back is not on offer from where this list stands now.'
   return 'Nothing else in this footer can be pressed.'
 }
