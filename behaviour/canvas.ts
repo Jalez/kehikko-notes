@@ -60,6 +60,21 @@ const picked = (w: NotesWorld) => [{ module: 'kehikot.paper', selected: true, sh
 const long = 'Long note ' + 'A reader can follow this sentence. '.repeat(24) + 'End.'
 const bodies = (page: Page) => page.getByTestId('body')
 
+async function missFirstPageRead(w: NotesWorld) {
+  const page = w.page!
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('[data-cover=down]')) document.body.dataset.outage = 'shown'
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-cover'] })
+  })
+  await page.route('**/api/notes?*', async route => {
+    w.reads++
+    if (w.reads === 1) await route.abort()
+    else await route.continue()
+  })
+  await context(w, {}, 2)
+}
+
 export const canvasSteps = defineSteps<NotesWorld>(define => {
   define('a source comment was lifted before it became preamble', async w => {
     const comment = '% Legacy build comment\n'
@@ -110,20 +125,7 @@ export const canvasSteps = defineSteps<NotesWorld>(define => {
   define('I tick the part containing only the other document', w => context(w, {
     parts: [{ id: 'fish', heading: 'Fish', refs: [], files: ['other.tex'], picked: true }],
   }))
-  define('the server misses the next read as I change pages', async w => {
-    const page = w.page!
-    await page.evaluate(() => {
-      new MutationObserver(() => {
-        if (document.querySelector('[data-cover=down]')) document.body.dataset.outage = 'shown'
-      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-cover'] })
-    })
-    await page.route('**/api/notes?*', async route => {
-      w.reads++
-      if (w.reads === 1) await route.abort()
-      else await route.continue()
-    })
-    await context(w, {}, 2)
-  })
+  define('the server misses the next read as I change pages', missFirstPageRead)
   define('a fresh request succeeded without a server error cover', async w => {
     expect(w.reads).toBeGreaterThan(1)
     expect(await w.page!.getAttribute('body', 'data-outage')).toBeNull()
