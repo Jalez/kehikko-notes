@@ -6,6 +6,29 @@ Feature: Reading Notes on the canvas
     And the document ".kehikot/paper/animals/other.tex" reads "A fish swims."
     And the person wrote "Fish note" on "A fish" on page 1 of ".kehikot/paper/animals/other.tex"
 
+  @UC-NOTES-4
+  Scenario: Climb back out from the page and return
+    When I open Notes with in-page controls
+    Then the canvas lists "Cat note"
+    When I press the in-page action "document"
+    Then the canvas lists "Cat note, Dog note"
+    When I press the in-page action "everything"
+    Then the canvas lists "Cat note, Dog note, Fish note"
+    When I press the in-page action "follow"
+    Then the canvas lists "Cat note"
+
+  @UC-NOTES-4
+  Scenario: The host lets me widen the list and return
+    When I open Notes on page one
+    Then the footer offers the document action
+
+    When I press the footer action "document"
+    Then the canvas lists "Cat note, Dog note"
+    When I press the footer action "everything"
+    Then the canvas lists "Cat note, Dog note, Fish note"
+    When I press the footer action "follow"
+    Then the canvas lists "Cat note"
+
   @UC-NOTES-31
   Scenario: A lost passage cannot take the reader away
     Given someone edits "main.tex" to read "The cat sat."

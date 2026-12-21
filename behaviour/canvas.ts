@@ -80,6 +80,20 @@ export const canvasSteps = defineSteps<NotesWorld>(define => {
     await w.page!.waitForFunction(list => JSON.stringify([...document.querySelectorAll('[data-testid=body]')].map(el => el.textContent).sort()) === JSON.stringify(list), expected)
     expect((await bodies(w.page!).allTextContents()).sort()).toEqual(expected)
   })
+  define('I open Notes with in-page controls', w => open(w, false))
+  define('the footer offers the document action', async w => {
+    await w.page!.waitForFunction(() => document.body.dataset.footer?.includes('all of main.tex'))
+  })
+  define('I press the in-page action {string}', async (w, item) => {
+    const labels: Record<string, string> = { document: 'all of main.tex', everything: 'all in project', follow: 'follow the reader' }
+    await w.page!.getByTestId('widen').filter({ hasText: labels[String(item)]! }).click()
+  })
+  define('I press the footer action {string}', async (w, item) => {
+    await w.page!.waitForFunction(id => JSON.parse(document.body.dataset.footer ?? '[]').some((entry: { id: string }) => entry.id === id), item)
+    await w.page!.evaluate(item => window.postMessage({
+      type: 'kehikot.press', protocol: 2, id: 'press-' + item, place: 'footer', item,
+    }, '*'), item)
+  })
   define('I press the row {string}', async (w, text) => {
     await bodies(w.page!).filter({ hasText: String(text) }).click()
   })

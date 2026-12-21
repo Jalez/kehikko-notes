@@ -939,7 +939,7 @@ export function App() {
     if (press.place === 'footer') {
       const asked = footerPressed(press.item, footState)
       if (typeof asked === 'string') return asked
-      const climb = climbs.find((one) => one.id === asked)
+      const climb = climbs.find((one) => one.id === asked.id)
       climb?.press()
       return undefined
     }
