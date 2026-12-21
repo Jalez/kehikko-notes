@@ -64,3 +64,7 @@ rename its id. "Covered" means a scenario walks the use case, not that every wor
 - **UC-NOTES-33** With parts of the epic ticked, the list narrows to the notes in their documents.
 - **UC-NOTES-34** When the Notes server restarts, the page waits and comes back on its own instead of showing an error.
 - **UC-NOTES-35** The page fits a narrow or short container: no sideways scrolling, and a long note can still be read whole.
+
+## Running the scenarios
+
+Run `bun run test` after installing the locked dependencies. The canvas scenarios run the Notes page in headless Chrome through Playwright Core. Set `CHROME_PATH` when Chrome or Chromium lives outside its usual macOS or Linux location. Missing browser support fails the run.

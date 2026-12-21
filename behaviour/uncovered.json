@@ -1,11 +1,1 @@
-{
-  "UC-NOTES-4": "The ways back out of a narrowed list are worked out inside the page's React component (`climbs` in src/app.tsx), from the host's context; there is no rule outside it to walk without rendering the page.",
-  "UC-NOTES-7": "Only notes lifted under an older rule are withdrawn as preamble comments; a scenario would need a store written by an older Notes.",
-  "UC-NOTES-28": "fakeKehikot holds one project at one folder and has no project that moved (no movedTo on /host/is-project).",
-  "UC-NOTES-29": "fakeKehikot does not answer checkouts.list, so Notes learns no worktree of the project's spaces.",
-  "UC-NOTES-31": "Pressing a note sets the canvas's passage through the page bridge (passage.set), which fakeKehikot's page request does not answer; the press itself is in src/app.tsx.",
-  "UC-NOTES-32": "Which containers are in front comes from the host's context (containers, filters) through the page bridge, which fakeKehikot does not stand in for.",
-  "UC-NOTES-33": "The ticked parts of the epic reach the page through the host's context (useFocus), which fakeKehikot does not stand in for.",
-  "UC-NOTES-34": "Riding out a server restart is the protocol client's (standingRules, Cover) in the browser; nothing of it runs without a page.",
-  "UC-NOTES-35": "Purely visual: sizes, overflow and snapping are measured in a browser by dev/sizes.mjs and dev/snap.mjs."
-}
+{"UC-NOTES-4":"A hosted footer press currently returns the action ID as a refusal."}
